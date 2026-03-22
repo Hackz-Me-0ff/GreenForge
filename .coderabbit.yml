@@ -1,0 +1,12 @@
+language: en
+review:
+  enabled: true
+  summary: true
+  suggestions: true
+  max_comments: 50
+  severity_threshold: info
+paths:
+  include:
+    - server.js
+    - public/js/**
+    - public/index.html
