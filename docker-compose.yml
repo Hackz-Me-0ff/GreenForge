@@ -1,0 +1,18 @@
+services:
+  greenforge:
+    build: .
+    container_name: greenforge
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./db:/app/db
+      - ./public/img:/app/public/img
+      - ./public/index.html:/app/public/index.html
+      - ./public/js:/app/public/js
+      - ./public/css:/app/public/css
+      - ./server.js:/app/server.js
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - JWT_SECRET=change-this-to-a-secure-random-string
+    restart: unless-stopped

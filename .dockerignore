@@ -1,0 +1,5 @@
+node_modules
+db/greenforge.db
+public/img/*
+!public/img/.gitkeep
+.git
