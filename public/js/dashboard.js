@@ -55,7 +55,9 @@ var Dashboard = {
           <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:0.75rem">
             <div>
               <h2>${greeting}, ${username} </h2>
-              <p>${new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})} - Willis, TX - Zone 8b/9a</p>
+              <div id="weather-widget" style="font-size:0.85rem;color:var(--text-secondary);margin-top:0.25rem">
+                ${new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})} - Willis, TX - Zone 8b/9a
+              </div>
             </div>
             <div class="btn-group">
               <button class="btn btn-primary" onclick="App.navigate('gardens')">+ New Planting</button>
@@ -101,6 +103,7 @@ var Dashboard = {
             <div class="stat-sub">${harvestList.length} harvest events</div>
           </div>
         </div>
+        <div id="smart-recommendations" style="margin-bottom:1.5rem"></div>
         <div class="content-grid">
           <div class="card">
             <div class="card-header">
@@ -187,10 +190,81 @@ var Dashboard = {
             }
           </div>
         </div>`;
+      this.loadSmartTasks();
+      this.loadLiveWeather();
     } catch(err) {
       root.innerHTML =
         `<div class="alert alert-danger"><span>Error:</span><span>${err.message}</span></div>`;
       console.error('Dashboard error:', err);
+    }
+  },
+
+  async loadSmartTasks() {
+    const el = document.getElementById('smart-recommendations');
+    if (!el) return;
+    try {
+      const tasks = await App.api('/api/smart-tasks/generate');
+      if (tasks.length === 0) return;
+      el.innerHTML = `
+        <div style="font-size:0.8rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:0.75rem">Smart Recommendations</div>
+        <div style="display:flex;overflow-x:auto;gap:1rem;padding-bottom:0.5rem">
+          ${tasks.map(t => `
+            <div class="card" style="min-width:280px;flex:0 0 auto;border-left:4px solid var(--green-500)">
+              <div style="font-weight:700;font-size:0.9rem;margin-bottom:0.25rem">${t.title}</div>
+              <div style="font-size:0.78rem;color:var(--text-muted);margin-bottom:0.75rem">${t.description}</div>
+              <div style="display:flex;gap:0.5rem">
+                <button class="btn btn-primary btn-sm" onclick="Dashboard.acceptSmartTask(${JSON.stringify(t).replace(/"/g, '&quot;')})">Accept</button>
+                <button class="btn btn-secondary btn-sm" onclick="this.closest('.card').remove()">Dismiss</button>
+              </div>
+            </div>`).join('')}
+        </div>`;
+    } catch (e) {}
+  },
+
+  async acceptSmartTask(t) {
+    try {
+      await App.api('/api/tasks', { method: 'POST', body: {
+        planting_id: t.planting_id,
+        title: t.title,
+        description: t.description,
+        task_type: t.task_type,
+        priority: t.priority,
+        due_date: new Date().toISOString().split('T')[0]
+      }});
+      App.toast('Task added to your list!', 'success');
+      this.render(); // Refresh dashboard
+    } catch (e) {
+      App.toast('Error: ' + e.message, 'error');
+    }
+  },
+
+  async loadLiveWeather() {
+    const el = document.getElementById('weather-widget');
+    if (!el || !App.user?.zip_code) return;
+    try {
+      const forecast = await App.api('/api/weather/forecast');
+      if (forecast && forecast.periods && forecast.periods.length > 0) {
+        const now = forecast.periods[0];
+        const today = new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
+        el.innerHTML = `
+          <div style="display:flex;align-items:center;gap:0.75rem">
+            <span>${today}</span>
+            <span style="color:var(--border-default)">|</span>
+            <span style="display:flex;align-items:center;gap:0.25rem">
+              <img src="${now.icon}" style="width:20px;height:20px;border-radius:4px" alt="weather">
+              ${now.temperature}°${now.temperatureUnit} - ${now.shortForecast}
+            </span>
+          </div>`;
+
+        // Trigger smart warnings
+        if (now.shortForecast.toLowerCase().includes('frost') || now.temperature < 35) {
+          App.toast('❄️ Frost Warning: Protect your tender plants tonight!', 'error');
+        } else if (now.temperature > 95) {
+          App.toast('🔥 Heat Wave: Extra watering may be needed!', 'error');
+        }
+      }
+    } catch (e) {
+      console.warn('Weather load failed:', e.message);
     }
   },
 

@@ -114,62 +114,128 @@ const Events = {
   },
 
   showAddModal() {
-    App.openModal('Log Care Event', `
-      <form id="add-event-form" enctype="multipart/form-data">
+    App.showModal('Log Care Event', `
+      <div style="display:flex;flex-direction:column;gap:0.75rem">
         <div class="form-group">
-          <label>Plant</label>
-          <select id="ev-plant" required>
+          <label class="form-label">Plant *</label>
+          <select class="form-control" id="ev-plant" required>
             <option value="">Select plant...</option>
             ${App.plantSelectOptions()}
           </select>
         </div>
         <div class="form-group">
-          <label>Event Type</label>
-          <select id="ev-type" required>
+          <label class="form-label">Event Type</label>
+          <select class="form-control" id="ev-type" onchange="Events.toggleLogFields()">
             <option value="watering">💧 Watering</option>
             <option value="fertilizing">🧪 Fertilizing</option>
             <option value="pruning">✂️ Pruning</option>
             <option value="pest_treatment">🛡️ Pest Treatment</option>
+            <option value="observation">📝 Observation / Health</option>
+            <option value="compost">🟤 Compost / Topdress</option>
+            <option value="flowering">🌸 Flowering Start</option>
+            <option value="fruiting">🍅 Fruiting Start</option>
             <option value="harvesting">🧺 Harvesting</option>
             <option value="planting">🌱 Planting</option>
             <option value="other">📝 Other</option>
           </select>
         </div>
-        <div class="form-group">
-          <label>Date & Time</label>
-          <input type="datetime-local" id="ev-date" value="${new Date().toISOString().slice(0,16)}">
-        </div>
-        <div class="form-group">
-          <label>Notes</label>
-          <textarea id="ev-notes" rows="3" placeholder="What did you do?"></textarea>
-        </div>
-        <div class="form-group">
-          <label>Photo (optional)</label>
-          <input type="file" id="ev-photo" accept="image/*">
-        </div>
-        <button type="submit" class="btn btn-primary">Log Event</button>
-      </form>
-    `);
 
-    document.getElementById('add-event-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const formData = new FormData();
-      formData.append('plant_id', document.getElementById('ev-plant').value);
-      formData.append('event_type', document.getElementById('ev-type').value);
-      formData.append('event_date', document.getElementById('ev-date').value);
-      formData.append('notes', document.getElementById('ev-notes').value);
-      const photo = document.getElementById('ev-photo').files[0];
-      if (photo) formData.append('photo', photo);
+        <div id="ev-fertilizer-fields" class="hidden" style="padding:0.75rem;background:var(--surface-2);border-radius:8px">
+          <div class="form-group"><label class="form-label">Fertilizer Type</label>
+            <input class="form-control" id="ev-fert-type" placeholder="e.g. Fish Emulsion"></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem">
+            <div class="form-group"><label class="form-label">Amount</label>
+              <input class="form-control" id="ev-fert-amt" type="number" step="0.1"></div>
+            <div class="form-group"><label class="form-label">Unit</label>
+              <input class="form-control" id="ev-fert-unit" placeholder="oz, tbsp..."></div>
+          </div>
+          <div class="form-group"><label class="form-label">NPK (%)</label>
+            <input class="form-control" id="ev-npk" placeholder="e.g. 5-1-1"></div>
+        </div>
 
+        <div id="ev-compost-fields" class="hidden" style="padding:0.75rem;background:var(--surface-2);border-radius:8px">
+          <div class="form-group"><label class="form-label">Compost Type</label>
+            <input class="form-control" id="ev-compost-type" placeholder="e.g. Mushroom, Worm castings"></div>
+        </div>
+
+        <div id="ev-health-fields" class="hidden" style="padding:0.75rem;background:var(--surface-2);border-radius:8px">
+          <label class="form-label">Symptoms</label>
+          <div style="display:flex;flex-wrap:wrap;gap:0.4rem;margin-bottom:0.5rem">
+            ${['yellowing leaves', 'spots', 'wilting', 'holes', 'stunted', 'mold', 'pests'].map(s =>
+              `<span class="badge badge-neutral" style="cursor:pointer" onclick="Events.addSymptom('${s}')">${s}</span>`
+            ).join('')}
+          </div>
+          <input class="form-control" id="ev-symptoms" placeholder="Selected symptoms...">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Date & Time</label>
+          <input class="form-control" type="datetime-local" id="ev-date" value="${new Date().toISOString().slice(0,16)}">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Photo (optional)</label>
+          <input class="form-control" type="file" id="ev-photo" accept="image/*">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Notes</label>
+          <textarea class="form-control" id="ev-notes" rows="3" placeholder="What did you do?"></textarea>
+        </div>
+      </div>
+    `, [{ label: 'Log Event', primary: true, action: () => Events.saveEvent() }]);
+  },
+
+  toggleLogFields() {
+    const type = document.getElementById('ev-type').value;
+    document.getElementById('ev-fertilizer-fields').classList.toggle('hidden', type !== 'fertilizing');
+    document.getElementById('ev-compost-fields').classList.toggle('hidden', type !== 'compost');
+    document.getElementById('ev-health-fields').classList.toggle('hidden', type !== 'observation' && type !== 'pest_treatment');
+  },
+
+  addSymptom(s) {
+    const input = document.getElementById('ev-symptoms');
+    const existing = input.value.split(',').map(x => x.trim()).filter(x => x);
+    if (!existing.includes(s)) {
+      existing.push(s);
+      input.value = existing.join(', ');
+    }
+  },
+
+  async saveEvent() {
+    const plantId = document.getElementById('ev-plant').value;
+    if (!plantId) { App.toast('Select a plant first', 'error'); return; }
+
+    const formData = new FormData();
+    formData.append('plant_id', plantId);
+    formData.append('event_type', document.getElementById('ev-type').value);
+    formData.append('event_date', document.getElementById('ev-date').value);
+    formData.append('notes', document.getElementById('ev-notes').value.trim() || '');
+
+    const type = document.getElementById('ev-type').value;
+    if (type === 'fertilizing') {
+      formData.append('fertilizer_type', document.getElementById('ev-fert-type').value);
+      formData.append('fertilizer_amount', document.getElementById('ev-fert-amt').value);
+      formData.append('fertilizer_unit', document.getElementById('ev-fert-unit').value);
+      formData.append('npk', document.getElementById('ev-npk').value);
+    } else if (type === 'compost') {
+      formData.append('compost_type', document.getElementById('ev-compost-type').value);
+    } else if (type === 'observation' || type === 'pest_treatment') {
+      formData.append('symptoms', document.getElementById('ev-symptoms').value);
+    }
+
+    const photoFile = document.getElementById('ev-photo').files[0];
+    if (photoFile) formData.append('photo', photoFile);
+
+    try {
       await fetch('/api/events', {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${App.token}` },
         body: formData
       });
       App.closeModal();
+      App.toast('Event logged!', 'success');
       await this.loadEvents();
       await this.loadReminders();
-    });
+    } catch (e) { App.toast('Error: ' + e.message, 'error'); }
   },
 
   async quickLog(plantingId, eventType) {

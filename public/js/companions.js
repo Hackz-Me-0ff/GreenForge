@@ -146,15 +146,22 @@ const Companions = {
 
   async _loadBedSuggestions(bedId) {
     const el = document.getElementById('cp-suggestions');
-    if (!bedId) { el.innerHTML=`<div style="color:var(--text-muted);font-size:0.85rem;text-align:center;padding:1.5rem 0">Select a bed to get suggestions</div>`; return; }
-    el.innerHTML = `<div style="color:var(--text-muted);font-size:0.82rem;text-align:center;padding:1rem">Loading suggestions...</div>`;
+    if (!bedId) {
+        if (el) el.innerHTML=`<div style="color:var(--text-muted);font-size:0.85rem;text-align:center;padding:1.5rem 0">Select a bed to get suggestions</div>`;
+        return;
+    }
+
+    // If we're on the companion page, show "Loading"
+    if (el) el.innerHTML = `<div style="color:var(--text-muted);font-size:0.82rem;text-align:center;padding:1rem">Loading suggestions...</div>`;
+
     try {
       const suggestions = await App.api(`/api/companions/suggest-for-bed/${bedId}`);
-      if (!suggestions.length) {
-        el.innerHTML=`<div style="color:var(--text-muted);font-size:0.85rem;text-align:center;padding:1.5rem 0">No suggestions — add more plants to this bed first</div>`;
-        return;
-      }
-      el.innerHTML = `
+
+      // If we're calling from Gardens, maybe we want to show it in a modal?
+      // But Gardens.js expects this method to exist and do its thing.
+      // Let's make it work for both.
+
+      const html = suggestions.length ? `
         <div style="font-size:0.75rem;color:var(--text-muted);margin-bottom:0.5rem">Plants that work well with what's already in this bed:</div>
         <div style="display:flex;flex-direction:column;gap:0.35rem">
           ${suggestions.slice(0,8).map(s=>`
@@ -165,9 +172,23 @@ const Companions = {
               </div>
               <span style="background:var(--green-900,#14532d44);color:var(--green-400);font-size:0.7rem;padding:0.1rem 0.45rem;border-radius:999px;white-space:nowrap">${s.match_count} match${s.match_count>1?'es':''}</span>
             </div>`).join('')}
-        </div>`;
+        </div>` : `<div style="color:var(--text-muted);font-size:0.85rem;text-align:center;padding:1.5rem 0">No suggestions — add more plants to this bed first</div>`;
+
+      if (el) {
+          el.innerHTML = html;
+      } else {
+          // If el doesn't exist, we might be on Gardens page.
+          // Show in a small modal/popup or update the sidebar if visible.
+          const sideContent = document.getElementById('companion-insights-content');
+          if (sideContent) {
+              sideContent.innerHTML = html;
+          } else {
+              App.showModal('Bed Analysis', html);
+          }
+      }
     } catch(e) {
-      el.innerHTML = `<div style="color:var(--red-400);font-size:0.82rem">Error: ${e.message}</div>`;
+      if (el) el.innerHTML = `<div style="color:var(--red-400);font-size:0.82rem">Error: ${e.message}</div>`;
+      else App.toast('Error: ' + e.message, 'error');
     }
   },
 
@@ -175,8 +196,6 @@ const Companions = {
   async _loadGuide() {
     const el = document.getElementById('cp-guide');
     try {
-      // Build guide from plant list using companions endpoint sampling
-      // Use all plants that have companion data
       const allData = [];
       for (const p of this._plants.slice(0,30)) {
         try {
