@@ -1,12 +1,22 @@
 language: en
+
 review:
   enabled: true
   summary: true
   suggestions: true
-  max_comments: 50
+  max_comments: 200
   severity_threshold: info
+
 paths:
   include:
-    - server.js
-    - public/js/**
-    - public/index.html
+    - "**/*"
+  exclude:
+    - "node_modules/**"
+    - "dist/**"
+    - "build/**"
+    - ".git/**"
+    - "coverage/**"
+
+autofix:
+  enabled: true
+  mode: commit   # or 'pull_request' if you prefer a separate PR
