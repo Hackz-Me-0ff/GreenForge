@@ -72,11 +72,22 @@ const Calendar = {
       if (!this._events[d]) this._events[d] = [];
       this._events[d].push({ type, label, plantingId });
     };
+    for (const t of (this._data?.tasks || [])) {
+      const icon = (t.task_type||'').includes('water') ? '💧' : (t.task_type||'').includes('prune') ? '✂️' : (t.task_type||'').includes('fertilize') ? '🧪' : '📋';
+      add(t.due_date, 'task', `${icon} ${t.title}`, null);
+    }
     for (const p of (this._data?.plantings || [])) {
       const name = p.plant_name + (p.variety ? ` (${p.variety})` : '');
       add(p.seed_start_date, 'seed', `🌱 ${name}`, p.id);
       add(p.transplant_date, 'transplant', `🔄 ${name}`, p.id);
-      add(p.harvest_date, 'harvest', `🧺 ${name}`, p.id);
+      if (p.harvest_date) {
+        const hDate = new Date(p.harvest_date + 'T00:00:00');
+        for (let i = -3; i <= 3; i++) {
+          const wd = new Date(hDate);
+          wd.setDate(wd.getDate() + i);
+          add(wd.toISOString().split('T')[0], 'harvest', `🧺 ${name}${i===0?' (Peak)':''}`, p.id);
+        }
+      }
       // Succession
       if (p.succession_interval_days && p.succession_count > 1) {
         const base = p.seed_start_date || p.transplant_date || p.harvest_date;
@@ -106,6 +117,7 @@ const Calendar = {
       seed:      { bg:'var(--green-900,#14532d33)', border:'var(--green-700)', text:'var(--green-300)' },
       transplant:{ bg:'var(--blue-900,#1e3a5f33)',  border:'var(--blue-700)',  text:'var(--blue-300)'  },
       harvest:   { bg:'var(--orange-900,#431407)',  border:'var(--orange-700)',text:'var(--orange-300)' },
+      task:      { bg:'var(--purple-900,#2e106533)', border:'var(--purple-700)',text:'var(--purple-300)' },
     };
 
     const dayNames = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];

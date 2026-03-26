@@ -213,17 +213,49 @@ const App = {
   },
 
   async saveSettings() {
+    const body = {
+      zip_code: document.getElementById('set-zip').value,
+      zone: document.getElementById('set-zone').value,
+      frost_date_spring: document.getElementById('set-frost-spring').value,
+      frost_date_fall: document.getElementById('set-frost-fall').value,
+      email: document.getElementById('set-email').value
+    };
     await this.api('/api/auth/settings', {
       method: 'PUT',
-      body: {
-        zip_code: document.getElementById('set-zip').value,
-        zone: document.getElementById('set-zone').value,
-        frost_date_spring: document.getElementById('set-frost-spring').value,
-        frost_date_fall: document.getElementById('set-frost-fall').value,
-        email: document.getElementById('set-email').value
-      }
+      body: body
     });
+    // Update local user object
+    this.user = { ...this.user, ...body };
+    localStorage.setItem('gf_auth', JSON.stringify({ token: this.token, user: this.user }));
     document.getElementById('settings-overlay').classList.add('hidden');
+    this.toast('Settings saved', 'success');
+  },
+
+  async autoFillClimate() {
+    const zip = document.getElementById('set-zip').value.trim();
+    if (!zip) return this.toast('Enter a ZIP code first', 'error');
+    try {
+      const data = await this.api('/api/climate/lookup?zip=' + zip);
+      if (data.zone) document.getElementById('set-zone').value = data.zone;
+      if (data.frost_date_spring) document.getElementById('set-frost-spring').value = data.frost_date_spring;
+      if (data.frost_date_fall) document.getElementById('set-frost-fall').value = data.frost_date_fall;
+      this.toast('Climate data updated from ZIP', 'success');
+    } catch (e) {
+      this.toast('Error: ' + e.message, 'error');
+    }
+  },
+
+  toast(msg, type = 'info') {
+    const el = document.createElement('div');
+    el.style.cssText = `
+      position: fixed; bottom: 20px; right: 20px; padding: 10px 20px;
+      border-radius: 8px; color: white; z-index: 9999;
+      background: ${type === 'success' ? '#10b981' : type === 'error' ? '#ef4444' : '#3b82f6'};
+      box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -1px rgba(0,0,0,0.06);
+    `;
+    el.textContent = msg;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 3000);
   },
 
   formatDate(d) {
