@@ -1,3 +1,4 @@
+"use strict";
 const Journal = {
   _entries: [],
   _allTags: new Set(),
@@ -14,7 +15,7 @@ const Journal = {
                oninput="Journal.applyFilters()">
         <select id="journal-garden-filter" class="form-control" style="width:auto" onchange="Journal.applyFilters()">
           <option value="">All gardens</option>
-          ${(App.gardens||[]).map(g=>`<option value="${g.id}">${g.name}</option>`).join('')}
+          ${(App.gardens || []).map(g => `<option value="${g.id}">${g.name}</option>`).join('')}
         </select>
         <select id="journal-tag-filter" class="form-control" style="width:auto" onchange="Journal.applyFilters()">
           <option value="">All tags</option>
@@ -37,15 +38,15 @@ const Journal = {
       this._entries = Array.isArray(data) ? data : (data.entries || []);
       this._allTags = new Set();
       this._entries.forEach(e => {
-        if (e.tags) e.tags.split(',').forEach(t => { const tt=t.trim(); if(tt) this._allTags.add(tt); });
+        if (e.tags) e.tags.split(',').forEach(t => { const tt = t.trim(); if (tt) this._allTags.add(tt); });
       });
       const tagSel = document.getElementById('journal-tag-filter');
       if (tagSel) {
         tagSel.innerHTML = `<option value="">All tags</option>` +
-          [...this._allTags].sort().map(t=>`<option value="${t}">${t}</option>`).join('');
+          [...this._allTags].sort().map(t => `<option value="${t}">${t}</option>`).join('');
       }
       this.applyFilters();
-    } catch(e) {
+    } catch (e) {
       el.innerHTML = `<div style="color:var(--red-400);padding:1rem">Error loading journal: ${e.message}</div>`;
     }
   },
@@ -54,22 +55,22 @@ const Journal = {
     const s = document.getElementById('journal-search');
     const g = document.getElementById('journal-garden-filter');
     const t = document.getElementById('journal-tag-filter');
-    if(s) s.value=''; if(g) g.value=''; if(t) t.value='';
+    if (s) s.value = ''; if (g) g.value = ''; if (t) t.value = '';
     this.applyFilters();
   },
 
   applyFilters() {
-    const search = (document.getElementById('journal-search')?.value||'').toLowerCase();
-    const gardenId = document.getElementById('journal-garden-filter')?.value||'';
-    const tag = document.getElementById('journal-tag-filter')?.value||'';
+    const search = (document.getElementById('journal-search')?.value || '').toLowerCase();
+    const gardenId = document.getElementById('journal-garden-filter')?.value || '';
+    const tag = document.getElementById('journal-tag-filter')?.value || '';
 
     let filtered = this._entries;
     if (search) filtered = filtered.filter(e =>
-      (e.title||'').toLowerCase().includes(search) ||
-      (e.content||'').toLowerCase().includes(search) ||
-      (e.tags||'').toLowerCase().includes(search));
+      (e.title || '').toLowerCase().includes(search) ||
+      (e.content || '').toLowerCase().includes(search) ||
+      (e.tags || '').toLowerCase().includes(search));
     if (gardenId) filtered = filtered.filter(e => String(e.garden_id) === gardenId);
-    if (tag) filtered = filtered.filter(e => e.tags && e.tags.split(',').map(t=>t.trim()).includes(tag));
+    if (tag) filtered = filtered.filter(e => e.tags && e.tags.split(',').map(t => t.trim()).includes(tag));
 
     const countEl = document.getElementById('journal-count');
     if (countEl) countEl.textContent = filtered.length === this._entries.length
@@ -93,7 +94,7 @@ const Journal = {
     }
 
     el.innerHTML = entries.map(e => {
-      const tags = e.tags ? e.tags.split(',').map(t=>t.trim()).filter(Boolean) : [];
+      const tags = e.tags ? e.tags.split(',').map(t => t.trim()).filter(Boolean) : [];
       const meta = [
         e.garden_name,
         e.bed_name,
@@ -117,7 +118,7 @@ const Journal = {
 
           ${e.photo_path ? `<img src="${e.photo_path}" style="width:100%;max-height:240px;object-fit:cover;border-radius:8px;margin-bottom:0.75rem">` : ''}
 
-          ${e.content ? `<div style="font-size:0.88rem;color:var(--text-secondary);line-height:1.6;margin-bottom:${tags.length?'0.75rem':'0'};white-space:pre-wrap">${this.escapeHtml(e.content)}</div>` : ''}
+          ${e.content ? `<div style="font-size:0.88rem;color:var(--text-secondary);line-height:1.6;margin-bottom:${tags.length ? '0.75rem' : '0'};white-space:pre-wrap">${this.escapeHtml(e.content)}</div>` : ''}
 
           ${tags.length ? `<div style="display:flex;flex-wrap:wrap;gap:0.4rem;margin-top:0.5rem">
             ${tags.map(t => `<span style="background:var(--green-900,#14532d22);color:var(--green-400);border:1px solid var(--green-800,#166534);font-size:0.7rem;padding:0.15rem 0.55rem;border-radius:999px;cursor:pointer" data-tag="${encodeURIComponent(t)}" onclick="Journal.filterByTagFromEl(this)">#${this.escapeHtml(t)}</span>`).join('')}
@@ -133,12 +134,12 @@ const Journal = {
   },
 
   escapeHtml(s) {
-    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   },
 
   formatDate(d) {
     if (!d) return '';
-    return new Date(d+'T00:00:00').toLocaleDateString('en-US',{weekday:'short',month:'long',day:'numeric',year:'numeric'});
+    return new Date(d + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'long', day: 'numeric', year: 'numeric' });
   },
 
   _modalMode: 'add',
@@ -148,17 +149,17 @@ const Journal = {
     this._modalMode = 'add';
     this._editId = null;
     App.showModal('New Journal Entry', this._formHtml({}),
-      [{label:'Save Entry', primary:true, action:()=>Journal.saveEntry()}]);
+      [{ label: 'Save Entry', primary: true, action: () => Journal.saveEntry() }]);
     this._bindTagInput();
   },
 
   showEditModal(id) {
-    const e = this._entries.find(x=>x.id===id);
+    const e = this._entries.find(x => x.id === id);
     if (!e) return;
     this._modalMode = 'edit';
     this._editId = id;
     App.showModal('Edit Journal Entry', this._formHtml(e),
-      [{label:'Save Changes', primary:true, action:()=>Journal.saveEntry()}]);
+      [{ label: 'Save Changes', primary: true, action: () => Journal.saveEntry() }]);
     this._bindTagInput();
   },
 
@@ -168,28 +169,28 @@ const Journal = {
       <div style="display:flex;flex-direction:column;gap:0.8rem">
         <div class="form-group">
           <label class="form-label">Title *</label>
-          <input class="form-control" id="jm-title" placeholder="e.g. First tomatoes of the season" value="${this.escapeHtml(e.title||'')}">
+          <input class="form-control" id="jm-title" placeholder="e.g. First tomatoes of the season" value="${this.escapeHtml(e.title || '')}">
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem">
           <div class="form-group">
             <label class="form-label">Date *</label>
-            <input class="form-control" id="jm-date" type="date" value="${e.entry_date||new Date().toISOString().split('T')[0]}">
+            <input class="form-control" id="jm-date" type="date" value="${e.entry_date || new Date().toISOString().split('T')[0]}">
           </div>
           <div class="form-group">
             <label class="form-label">Garden</label>
             <select class="form-control" id="jm-garden">
               <option value="">None</option>
-              ${gardens.map(g=>`<option value="${g.id}" ${e.garden_id===g.id?'selected':''}>${g.name}</option>`).join('')}
+              ${gardens.map(g => `<option value="${g.id}" ${e.garden_id === g.id ? 'selected' : ''}>${g.name}</option>`).join('')}
             </select>
           </div>
         </div>
         <div class="form-group">
           <label class="form-label">Entry</label>
-          <textarea class="form-control" id="jm-content" rows="6" placeholder="What happened in the garden today? Observations, tasks completed, plant health...">${this.escapeHtml(e.content||'')}</textarea>
+          <textarea class="form-control" id="jm-content" rows="6" placeholder="What happened in the garden today? Observations, tasks completed, plant health...">${this.escapeHtml(e.content || '')}</textarea>
         </div>
         <div class="form-group">
           <label class="form-label">Tags <span style="font-size:0.75rem;color:var(--text-muted);font-weight:400">(comma separated)</span></label>
-          <input class="form-control" id="jm-tags" placeholder="watering, tomatoes, pest-control" value="${this.escapeHtml(e.tags||'')}">
+          <input class="form-control" id="jm-tags" placeholder="watering, tomatoes, pest-control" value="${this.escapeHtml(e.tags || '')}">
           <div id="jm-tag-suggestions" style="display:flex;flex-wrap:wrap;gap:0.35rem;margin-top:0.4rem">
             ${[...this._allTags].slice(0, 12).map(t => `<span style="background:var(--surface-2);color:var(--text-muted);font-size:0.7rem;padding:0.15rem 0.5rem;border-radius:999px;cursor:pointer;border:1px solid var(--border-subtle)" data-tag="${encodeURIComponent(t)}" onclick="Journal.addTagFromEl(this)">${this.escapeHtml(t)}</span>`).join('')}
           </div>
@@ -216,38 +217,38 @@ const Journal = {
 
   async saveEntry() {
     const title = document.getElementById('jm-title')?.value.trim();
-    const date  = document.getElementById('jm-date')?.value;
-    if (!title) { App.toast('Title is required','error'); return; }
-    if (!date)  { App.toast('Date is required','error'); return; }
+    const date = document.getElementById('jm-date')?.value;
+    if (!title) { App.toast('Title is required', 'error'); return; }
+    if (!date) { App.toast('Date is required', 'error'); return; }
 
     const body = {
       title,
       entry_date: date,
-      garden_id:  parseInt(document.getElementById('jm-garden')?.value)||null,
-      content:    document.getElementById('jm-content')?.value.trim()||null,
-      tags:       document.getElementById('jm-tags')?.value.trim()||null
+      garden_id: parseInt(document.getElementById('jm-garden')?.value) || null,
+      content: document.getElementById('jm-content')?.value.trim() || null,
+      tags: document.getElementById('jm-tags')?.value.trim() || null
     };
 
     try {
       if (this._modalMode === 'edit') {
-        await App.api('/api/journal/'+this._editId, {method:'PUT', body});
-        App.toast('Entry updated!','success');
+        await App.api('/api/journal/' + this._editId, { method: 'PUT', body });
+        App.toast('Entry updated!', 'success');
       } else {
-        await App.api('/api/journal', {method:'POST', body});
-        App.toast('Entry saved!','success');
+        await App.api('/api/journal', { method: 'POST', body });
+        App.toast('Entry saved!', 'success');
       }
       App.closeModal();
       await this.loadEntries();
-    } catch(e) { App.toast('Error: '+e.message,'error'); }
+    } catch (e) { App.toast('Error: ' + e.message, 'error'); }
   },
 
   async deleteEntry(id) {
-    const e = this._entries.find(x=>x.id===id);
-    if (!confirm(`Delete "${e?.title||'this entry'}"?`)) return;
+    const e = this._entries.find(x => x.id === id);
+    if (!confirm(`Delete "${e?.title || 'this entry'}"?`)) return;
     try {
-      await App.api('/api/journal/'+id, {method:'DELETE'});
-      App.toast('Entry deleted','success');
+      await App.api('/api/journal/' + id, { method: 'DELETE' });
+      App.toast('Entry deleted', 'success');
       await this.loadEntries();
-    } catch(e) { App.toast('Error: '+e.message,'error'); }
+    } catch (e) { App.toast('Error: ' + e.message, 'error'); }
   }
 };

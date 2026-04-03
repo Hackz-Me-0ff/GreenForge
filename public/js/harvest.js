@@ -1,4 +1,5 @@
-var Harvest = {
+"use strict";
+const Harvest = {
   _harvests: [],
   _year: '',
   _lastPlantResults: null,

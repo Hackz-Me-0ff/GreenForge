@@ -1,4 +1,5 @@
-var Gardens = {
+"use strict";
+const Gardens = {
   _gardens: [],
   _selectedGarden: null,
   _beds: [],
@@ -69,7 +70,10 @@ var Gardens = {
       <div>
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:0.5rem">
           <h2 style="margin:0;font-size:1.1rem">${this._selectedGarden.name} - Beds</h2>
-          <button class="btn btn-secondary btn-sm" onclick="Gardens.showAddBedModal()">+ Add Bed</button>
+          <div style="display:flex;gap:0.5rem">
+            <button class="btn btn-secondary btn-sm" onclick="Gardens.showLogEventModal('garden', Gardens._selectedGarden.id, Gardens._selectedGarden.name)">Log Activity</button>
+            <button class="btn btn-secondary btn-sm" onclick="Gardens.showAddBedModal()">+ Add Bed</button>
+          </div>
         </div>
         <div id="beds-list"><div class="skeleton" style="height:120px;border-radius:12px"></div></div>
       </div>
@@ -149,6 +153,7 @@ var Gardens = {
         </div>
         <div style="display:flex;gap:0.4rem;align-items:center">
           <span class="badge badge-neutral">${plantings.length} plant${plantings.length !== 1 ? 's' : ''}</span>
+          <button class="btn btn-secondary btn-sm" onclick="Gardens.showLogEventModal('bed', ${bed.id}, '${(bed.name || '').replace(/'/g, "\\'")}')">Log Activity</button>
           <button class="btn btn-primary btn-sm" onclick="Gardens.showAddPlantingModal(${bed.id})">+ Plant</button>
           <button class="btn btn-secondary btn-sm" onclick="Gardens.showEditBedModal(${bed.id})">Edit</button>
           <button class="btn btn-danger btn-sm" onclick="Gardens.deleteBed(${bed.id})">X</button>
@@ -159,12 +164,12 @@ var Gardens = {
         ? `<div style="text-align:center;padding:1rem;color:var(--text-muted);font-size:0.85rem">No plantings yet - click + Plant to add</div>`
         : `<div style="display:flex;flex-direction:column;gap:0.5rem">
             ${plantings.map(p => {
-              const planted = p.transplant_date || p.seed_start_date;
-              const ds = planted ? Math.floor((Date.now() - new Date(planted)) / 86400000) : null;
-              const maturity = p.days_to_maturity_max || p.days_to_maturity_min;
-              const pct = (maturity && ds !== null) ? Math.min(100, Math.round(ds / maturity * 100)) : null;
-              const harvestDue = p.harvest_date && p.harvest_date < now && p.status !== 'harvested';
-              return `<div class="planting-item" style="display:flex;align-items:center;gap:0.75rem;padding:0.6rem;background:var(--surface-2);border-radius:8px;border:1px solid ${harvestDue ? 'var(--yellow-600)' : 'var(--border-subtle)'}" onmouseover="Gardens.showCompanionScore(${bed.id}, ${p.plant_id})">
+          const planted = p.transplant_date || p.seed_start_date;
+          const ds = planted ? Math.floor((Date.now() - new Date(planted)) / 86400000) : null;
+          const maturity = p.days_to_maturity_max || p.days_to_maturity_min;
+          const pct = (maturity && ds !== null) ? Math.min(100, Math.round(ds / maturity * 100)) : null;
+          const harvestDue = p.harvest_date && p.harvest_date < now && p.status !== 'harvested';
+          return `<div class="planting-item" style="display:flex;align-items:center;gap:0.75rem;padding:0.6rem;background:var(--surface-2);border-radius:8px;border:1px solid ${harvestDue ? 'var(--yellow-600)' : 'var(--border-subtle)'}" onmouseover="Gardens.showCompanionScore(${bed.id}, ${p.plant_id})">
                 <div style="flex:1;min-width:0">
                   <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap">
                     <span style="font-weight:600;font-size:0.88rem">${p.plant_name || 'Plant'}</span>
@@ -181,39 +186,40 @@ var Gardens = {
                   <div style="font-size:0.67rem;color:var(--text-muted);margin-top:1px">${pct}% to maturity - day ${ds}</div>` : ''}
                 </div>
                 <div style="display:flex;flex-direction:column;gap:0.3rem;flex-shrink:0">
-                  <button class="btn btn-secondary btn-sm" style="font-size:0.72rem;padding:0.2rem 0.5rem" onclick="Gardens.logEvent(${p.id})">Log</button>
+                  <button class="btn btn-secondary btn-sm" style="font-size:0.72rem;padding:0.2rem 0.5rem" onclick="Gardens.showLogEventModal('planting', ${p.id})">Log</button>
+                  <button class="btn btn-secondary btn-sm" style="font-size:0.72rem;padding:0.2rem 0.5rem" onclick="Gardens.showEditPlantingModal(${p.id})">Edit</button>
                   <button class="btn btn-secondary btn-sm" style="font-size:0.72rem;padding:0.2rem 0.5rem" onclick="Gardens.logHarvest(${p.id})">Harvest</button>
                   <button class="btn btn-danger btn-sm" style="font-size:0.72rem;padding:0.2rem 0.5rem" onclick="Gardens.deletePlanting(${p.id})">X</button>
                 </div>
               </div>`;
-            }).join('')}
+        }).join('')}
           </div>`
       }
     </div>`;
   },
 
   highlightBed(id) {
-     // visual feedback on hover
+    // visual feedback on hover
   },
   unhighlightBed(id) {
-     // reset visual feedback
+    // reset visual feedback
   },
 
   async showCompanionScore(bedId, plantId) {
-      // Implementation for Req 8: Real-time scores in side panel
-      const side = document.getElementById('companion-insights-content');
-      if (!side) return;
+    // Implementation for Req 8: Real-time scores in side panel
+    const side = document.getElementById('companion-insights-content');
+    if (!side) return;
 
-      const bed = this._beds.find(b => b.id === bedId);
-      if (!bed) return;
-      const plant = bed.plantings.find(p => p.plant_id === plantId);
-      if (!plant) return;
+    const bed = this._beds.find(b => b.id === bedId);
+    if (!bed) return;
+    const plant = bed.plantings.find(p => p.plant_id === plantId);
+    if (!plant) return;
 
-      side.innerHTML = `<div style="color:var(--text-muted);font-size:0.8rem">Analyzing ${plant.plant_name}...</div>`;
+    side.innerHTML = `<div style="color:var(--text-muted);font-size:0.8rem">Analyzing ${plant.plant_name}...</div>`;
 
-      try {
-          const check = await App.api(`/api/companions/check-bed/${bedId}/${plantId}`);
-          let html = `<div>
+    try {
+      const check = await App.api(`/api/companions/check-bed/${bedId}/${plantId}`);
+      let html = `<div>
             <div style="font-weight:700;font-size:0.9rem;margin-bottom:0.5rem">${plant.plant_name} Interactions</div>
             ${check.goodCompanions.length ? `
                 <div style="margin-bottom:0.5rem">
@@ -228,20 +234,20 @@ var Gardens = {
             ${!check.goodCompanions.length && !check.badCompanions.length ? `<div style="font-size:0.82rem;color:var(--text-muted)">No specific interactions with other plants in this bed.</div>` : ''}
             <div style="margin-top:0.75rem;padding-top:0.75rem;border-top:1px solid var(--border-subtle)">
                 <div style="font-size:0.7rem;font-weight:700;color:var(--text-muted);text-transform:uppercase">Suggested Neighbors</div>
-                ${check.suggestions.slice(0,3).map(s => `<div style="font-size:0.82rem;color:var(--text-primary)">+ ${s.name}</div>`).join('')}
+                ${check.suggestions.slice(0, 3).map(s => `<div style="font-size:0.82rem;color:var(--text-primary)">+ ${s.name}</div>`).join('')}
             </div>
           </div>`;
-          side.innerHTML = html;
+      side.innerHTML = html;
 
-          // Color-code the planting-item based on score
-          const items = document.querySelectorAll(`[data-bed-id="${bedId}"] .planting-item`);
-          items.forEach(it => {
-              if (it.contains(event.target)) {
-                  if (check.badCompanions.length) it.style.borderColor = 'var(--red-600)';
-                  else if (check.goodCompanions.length) it.style.borderColor = 'var(--green-600)';
-              }
-          });
-      } catch(e) {}
+      // Color-code the planting-item based on score
+      const items = document.querySelectorAll(`[data-bed-id="${bedId}"] .planting-item`);
+      items.forEach(it => {
+        if (it.contains(event.target)) {
+          if (check.badCompanions.length) it.style.borderColor = 'var(--red-600)';
+          else if (check.goodCompanions.length) it.style.borderColor = 'var(--green-600)';
+        }
+      });
+    } catch (e) { }
   },
 
   findPlanting(plantingId) {
@@ -266,19 +272,21 @@ var Gardens = {
             <input class="form-control" id="g-h" type="number" value="20" min="1"></div>
         </div>
       </div>`,
-    [{ label: 'Create Garden', primary: true, action: () => Gardens.saveNewGarden() }]);
+      [{ label: 'Create Garden', primary: true, action: () => Gardens.saveNewGarden() }]);
   },
 
   async saveNewGarden() {
     const name = document.getElementById('g-name').value.trim();
     if (!name) { App.toast('Name is required', 'error'); return; }
     try {
-      await App.api('/api/gardens', { method: 'POST', body: {
-        name,
-        description: document.getElementById('g-desc').value.trim() || null,
-        width_ft: parseFloat(document.getElementById('g-w').value) || 20,
-        height_ft: parseFloat(document.getElementById('g-h').value) || 20
-      } });
+      await App.api('/api/gardens', {
+        method: 'POST', body: {
+          name,
+          description: document.getElementById('g-desc').value.trim() || null,
+          width_ft: parseFloat(document.getElementById('g-w').value) || 20,
+          height_ft: parseFloat(document.getElementById('g-h').value) || 20
+        }
+      });
       App.closeModal();
       App.toast('Garden created!', 'success');
       await this.loadGardens();
@@ -302,17 +310,19 @@ var Gardens = {
             <input class="form-control" id="eg-h" type="number" value="${g.height_ft}"></div>
         </div>
       </div>`,
-    [{ label: 'Save', primary: true, action: () => Gardens.saveEditGarden(id) }]);
+      [{ label: 'Save', primary: true, action: () => Gardens.saveEditGarden(id) }]);
   },
 
   async saveEditGarden(id) {
     try {
-      await App.api('/api/gardens/' + id, { method: 'PUT', body: {
-        name: document.getElementById('eg-name').value.trim(),
-        description: document.getElementById('eg-desc').value.trim() || null,
-        width_ft: parseFloat(document.getElementById('eg-w').value) || 20,
-        height_ft: parseFloat(document.getElementById('eg-h').value) || 20
-      } });
+      await App.api('/api/gardens/' + id, {
+        method: 'PUT', body: {
+          name: document.getElementById('eg-name').value.trim(),
+          description: document.getElementById('eg-desc').value.trim() || null,
+          width_ft: parseFloat(document.getElementById('eg-w').value) || 20,
+          height_ft: parseFloat(document.getElementById('eg-h').value) || 20
+        }
+      });
       App.closeModal();
       App.toast('Garden updated!', 'success');
       await this.loadGardens();
@@ -333,7 +343,7 @@ var Gardens = {
   showAddBedModal() {
     if (!this._selectedGarden) { App.toast('Select a garden first', 'error'); return; }
     App.showModal('Add Bed', this._bedFormHtml({}),
-    [{ label: 'Add Bed', primary: true, action: () => Gardens.saveNewBed() }]);
+      [{ label: 'Add Bed', primary: true, action: () => Gardens.saveNewBed() }]);
     this._attachBedFormEvents();
   },
 
@@ -466,22 +476,24 @@ var Gardens = {
     const vol = type === 'container' ? this.calcVol('b') : null;
 
     try {
-      await App.api('/api/gardens/' + this._selectedGarden.id + '/beds', { method: 'POST', body: {
-        name,
-        width_ft: type === 'container' ? (parseFloat(document.getElementById('b-dia').value || document.getElementById('b-cw').value) / 12) : parseFloat(document.getElementById('b-w').value),
-        height_ft: type === 'container' ? (parseFloat(document.getElementById('b-dia').value || document.getElementById('b-cl').value) / 12) : parseFloat(document.getElementById('b-h').value),
-        bed_type: type,
-        color: document.getElementById('b-color').value,
-        notes: document.getElementById('b-notes').value.trim() || null,
-        soil_type: document.getElementById('b-soil').value,
-        drainage: document.getElementById('b-drainage').value,
-        container_shape: type === 'container' ? document.getElementById('b-shape').value : null,
-        container_width: type === 'container' ? parseFloat(document.getElementById('b-dia').value || document.getElementById('b-cw').value) : null,
-        container_length: (type === 'container' && document.getElementById('b-shape').value === 'rectangular') ? parseFloat(document.getElementById('b-cl').value) : null,
-        container_depth: type === 'container' ? parseFloat(document.getElementById('b-depth').value || document.getElementById('b-cd').value) : null,
-        container_volume_gal: vol,
-        x: 0, y: 0
-      } });
+      await App.api('/api/gardens/' + this._selectedGarden.id + '/beds', {
+        method: 'POST', body: {
+          name,
+          width_ft: type === 'container' ? (parseFloat(document.getElementById('b-dia').value || document.getElementById('b-cw').value) / 12) : parseFloat(document.getElementById('b-w').value),
+          height_ft: type === 'container' ? (parseFloat(document.getElementById('b-dia').value || document.getElementById('b-cl').value) / 12) : parseFloat(document.getElementById('b-h').value),
+          bed_type: type,
+          color: document.getElementById('b-color').value,
+          notes: document.getElementById('b-notes').value.trim() || null,
+          soil_type: document.getElementById('b-soil').value,
+          drainage: document.getElementById('b-drainage').value,
+          container_shape: type === 'container' ? document.getElementById('b-shape').value : null,
+          container_width: type === 'container' ? parseFloat(document.getElementById('b-dia').value || document.getElementById('b-cw').value) : null,
+          container_length: (type === 'container' && document.getElementById('b-shape').value === 'rectangular') ? parseFloat(document.getElementById('b-cl').value) : null,
+          container_depth: type === 'container' ? parseFloat(document.getElementById('b-depth').value || document.getElementById('b-cd').value) : null,
+          container_volume_gal: vol,
+          x: 0, y: 0
+        }
+      });
       App.closeModal();
       App.toast('Bed added!', 'success');
       await this.loadBeds();
@@ -492,7 +504,7 @@ var Gardens = {
     const b = this._beds.find(x => x.id === id);
     if (!b) return;
     App.showModal('Edit Bed', this._bedFormHtml(b, 'eb'),
-    [{ label: 'Save', primary: true, action: () => Gardens.saveEditBed(id) }]);
+      [{ label: 'Save', primary: true, action: () => Gardens.saveEditBed(id) }]);
     this._attachBedFormEvents('eb');
     if (b.bed_type === 'container') Gardens.calcVol('eb');
   },
@@ -504,21 +516,23 @@ var Gardens = {
     const vol = type === 'container' ? this.calcVol('eb') : null;
 
     try {
-      await App.api('/api/beds/' + id, { method: 'PUT', body: {
-        name,
-        width_ft: type === 'container' ? (parseFloat(document.getElementById('eb-dia').value || document.getElementById('eb-cw').value) / 12) : parseFloat(document.getElementById('eb-w').value),
-        height_ft: type === 'container' ? (parseFloat(document.getElementById('eb-dia').value || document.getElementById('eb-cl').value) / 12) : parseFloat(document.getElementById('eb-h').value),
-        bed_type: type,
-        color: document.getElementById('eb-color').value,
-        notes: document.getElementById('eb-notes').value.trim() || null,
-        soil_type: document.getElementById('eb-soil').value,
-        drainage: document.getElementById('eb-drainage').value,
-        container_shape: type === 'container' ? document.getElementById('eb-shape').value : null,
-        container_width: type === 'container' ? parseFloat(document.getElementById('eb-dia').value || document.getElementById('eb-cw').value) : null,
-        container_length: (type === 'container' && document.getElementById('eb-shape').value === 'rectangular') ? parseFloat(document.getElementById('eb-cl').value) : null,
-        container_depth: type === 'container' ? parseFloat(document.getElementById('eb-depth').value || document.getElementById('eb-cd').value) : null,
-        container_volume_gal: vol
-      } });
+      await App.api('/api/beds/' + id, {
+        method: 'PUT', body: {
+          name,
+          width_ft: type === 'container' ? (parseFloat(document.getElementById('eb-dia').value || document.getElementById('eb-cw').value) / 12) : parseFloat(document.getElementById('eb-w').value),
+          height_ft: type === 'container' ? (parseFloat(document.getElementById('eb-dia').value || document.getElementById('eb-cl').value) / 12) : parseFloat(document.getElementById('eb-h').value),
+          bed_type: type,
+          color: document.getElementById('eb-color').value,
+          notes: document.getElementById('eb-notes').value.trim() || null,
+          soil_type: document.getElementById('eb-soil').value,
+          drainage: document.getElementById('eb-drainage').value,
+          container_shape: type === 'container' ? document.getElementById('eb-shape').value : null,
+          container_width: type === 'container' ? parseFloat(document.getElementById('eb-dia').value || document.getElementById('eb-cw').value) : null,
+          container_length: (type === 'container' && document.getElementById('eb-shape').value === 'rectangular') ? parseFloat(document.getElementById('eb-cl').value) : null,
+          container_depth: type === 'container' ? parseFloat(document.getElementById('eb-depth').value || document.getElementById('eb-cd').value) : null,
+          container_volume_gal: vol
+        }
+      });
       App.closeModal();
       App.toast('Bed updated!', 'success');
       await this.loadBeds();
@@ -550,7 +564,7 @@ var Gardens = {
           <div class="form-group"><label class="form-label">Quantity</label>
             <input class="form-control" id="p-qty" type="number" value="1" min="1"></div>
           <div class="form-group"><label class="form-label">Status</label>
-            <select class="form-control" id="p-status">
+            <select class="form-control" id="p-status" onchange="Gardens.autoCalcHarvestDate('p')">
               <option value="planted">Planted</option>
               <option value="germinating">Germinating</option>
               <option value="active">Active/Growing</option>
@@ -558,14 +572,14 @@ var Gardens = {
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem">
           <div class="form-group"><label class="form-label">Transplant Date</label>
-            <input class="form-control" id="p-tdate" type="date" value="${new Date().toISOString().split('T')[0]}"></div>
+            <input class="form-control" id="p-tdate" type="date" value="${new Date().toISOString().split('T')[0]}" onchange="Gardens.autoCalcHarvestDate('p')"></div>
           <div class="form-group"><label class="form-label">Expected Harvest</label>
             <input class="form-control" id="p-hdate" type="date"></div>
         </div>
         <div class="form-group"><label class="form-label">Notes</label>
           <textarea class="form-control" id="p-notes" rows="2"></textarea></div>
       </div>`,
-    [{ label: 'Add Planting', primary: true, action: () => Gardens.savePlanting(bedId) }]);
+      [{ label: 'Add Planting', primary: true, action: () => Gardens.savePlanting(bedId) }]);
   },
 
   async searchPlantsModal(bedId) {
@@ -586,7 +600,7 @@ var Gardens = {
           ${p.variety ? `<span style="color:var(--text-muted);font-size:0.78rem;font-style:italic"> ${p.variety}</span>` : ''}
           <span class="badge badge-neutral" style="font-size:0.68rem;margin-left:0.4rem">${p.category || ''}</span>
         </div>`).join('');
-    } catch (e) {}
+    } catch (e) { }
   },
 
   async selectPlant(id, bedId) {
@@ -596,6 +610,7 @@ var Gardens = {
     document.getElementById('p-search').value = p.name + (p.variety ? ' (' + p.variety + ')' : '');
     document.getElementById('p-selected').textContent = 'Selected: ' + p.name;
     document.getElementById('p-results').style.display = 'none';
+    Gardens.autoCalcHarvestDate('p');
 
     // Check companion compatibility with bed
     const warnEl = document.getElementById('p-companion-warnings');
@@ -604,13 +619,97 @@ var Gardens = {
       const check = await App.api(`/api/companions/check-bed/${bedId}/${id}`);
       let html = '';
       if (check.goodCompanions.length) {
-        html += `<div style="color:var(--green-400);font-size:0.75rem;margin-bottom:0.25rem">✅ Good matches in bed: ${check.goodCompanions.map(c=>c.name).join(', ')}</div>`;
+        html += `<div style="color:var(--green-400);font-size:0.75rem;margin-bottom:0.25rem">✅ Good matches in bed: ${check.goodCompanions.map(c => c.name).join(', ')}</div>`;
       }
       if (check.badCompanions.length) {
-        html += `<div style="color:var(--red-400);font-size:0.75rem;margin-bottom:0.25rem">❌ Conflicts in bed: ${check.badCompanions.map(c=>c.name).join(', ')}</div>`;
+        html += `<div style="color:var(--red-400);font-size:0.75rem;margin-bottom:0.25rem">❌ Conflicts in bed: ${check.badCompanions.map(c => c.name).join(', ')}</div>`;
       }
       warnEl.innerHTML = html;
-    } catch(e) { warnEl.innerHTML = ''; }
+    } catch (e) { warnEl.innerHTML = ''; }
+  },
+
+  autoCalcHarvestDate(prefix = 'p') {
+    const pIdStr = document.getElementById(`${prefix}-plant-id`)?.value;
+    if (!pIdStr) return;
+    const plantId = parseInt(pIdStr, 10);
+    let plant = (this._lastPlantResults || []).find(x => x.id === plantId);
+    if (!plant && prefix === 'ep') {
+      const pl = this.findPlanting(parseInt(document.getElementById('ep-id')?.value, 10));
+      if (pl && pl.plant_id === plantId) plant = { days_to_maturity_min: pl.days_to_maturity_min, days_to_maturity_max: pl.days_to_maturity_max };
+    }
+    if (!plant) return;
+
+    const dtm = plant.days_to_maturity_max || plant.days_to_maturity_min;
+    if (!dtm) return;
+
+    const tDate = document.getElementById(`${prefix}-tdate`)?.value;
+    const status = document.getElementById(`${prefix}-status`)?.value;
+    const harvestEl = document.getElementById(`${prefix}-hdate`);
+    if (!harvestEl) return;
+
+    let baseStr = tDate;
+    if ((status === 'planted' || status === 'active' || status === 'growing' || status === 'germinating') && !baseStr) {
+      baseStr = new Date().toISOString().split('T')[0];
+    }
+    if (baseStr) {
+      const baseDate = new Date(baseStr + 'T00:00:00');
+      baseDate.setDate(baseDate.getDate() + dtm);
+      harvestEl.value = baseDate.toISOString().split('T')[0];
+    }
+  },
+
+  showEditPlantingModal(plantingId) {
+    const pl = this.findPlanting(plantingId);
+    if (!pl) return;
+    const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+    App.showModal('Edit Planting - ' + (pl.plant_name || 'Plant'), `
+      <div style="display:flex;flex-direction:column;gap:0.75rem">
+        <input type="hidden" id="ep-id" value="${pl.id}">
+        <input type="hidden" id="ep-plant-id" value="${pl.plant_id}">
+        
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem">
+          <div class="form-group"><label class="form-label">Quantity</label>
+            <input class="form-control" id="ep-qty" type="number" value="${pl.quantity || 1}" min="1"></div>
+          <div class="form-group"><label class="form-label">Status</label>
+            <select class="form-control" id="ep-status" onchange="Gardens.autoCalcHarvestDate('ep')">
+              <option value="planned" ${pl.status === 'planned' ? 'selected' : ''}>Planned</option>
+              <option value="planted" ${pl.status === 'planted' ? 'selected' : ''}>Planted</option>
+              <option value="germinating" ${pl.status === 'germinating' ? 'selected' : ''}>Germinating</option>
+              <option value="growing" ${pl.status === 'growing' ? 'selected' : ''}>Growing</option>
+              <option value="active" ${pl.status === 'active' ? 'selected' : ''}>Active</option>
+              <option value="harvesting" ${pl.status === 'harvesting' ? 'selected' : ''}>Harvesting</option>
+            </select></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem">
+          <div class="form-group"><label class="form-label">Transplant Date</label>
+            <input class="form-control" id="ep-tdate" type="date" value="${pl.transplant_date || ''}" onchange="Gardens.autoCalcHarvestDate('ep')"></div>
+          <div class="form-group"><label class="form-label">Expected Harvest</label>
+            <input class="form-control" id="ep-hdate" type="date" value="${pl.harvest_date || ''}"></div>
+        </div>
+        <div class="form-group"><label class="form-label">Notes</label>
+          <textarea class="form-control" id="ep-notes" rows="2">${esc(pl.notes)}</textarea></div>
+      </div>`,
+      [{ label: 'Save Changes', primary: true, action: () => Gardens.saveEditPlanting(plantingId) }]);
+  },
+
+  async saveEditPlanting(id) {
+    const pl = this.findPlanting(id);
+    if (!pl) return;
+    try {
+      await App.api('/api/plantings/' + id, {
+        method: 'PUT', body: {
+          bed_id: pl.bed_id,
+          quantity: parseInt(document.getElementById('ep-qty').value, 10) || 1,
+          status: document.getElementById('ep-status').value,
+          transplant_date: document.getElementById('ep-tdate').value || null,
+          harvest_date: document.getElementById('ep-hdate').value || null,
+          notes: document.getElementById('ep-notes').value.trim() || null
+        }
+      });
+      App.closeModal();
+      App.toast('Planting updated!', 'success');
+      await this.loadBeds();
+    } catch (e) { App.toast('Error: ' + e.message, 'error'); }
   },
 
   async savePlanting(bedId) {
@@ -618,16 +717,18 @@ var Gardens = {
     if (!plantId) { App.toast('Select a plant first', 'error'); return; }
     if (!this._selectedGarden) { App.toast('No garden selected', 'error'); return; }
     try {
-      await App.api('/api/plantings', { method: 'POST', body: {
-        bed_id: bedId,
-        plant_id: parseInt(plantId, 10),
-        garden_id: this._selectedGarden.id,
-        quantity: parseInt(document.getElementById('p-qty').value, 10) || 1,
-        status: document.getElementById('p-status').value,
-        transplant_date: document.getElementById('p-tdate').value || null,
-        harvest_date: document.getElementById('p-hdate').value || null,
-        notes: document.getElementById('p-notes').value.trim() || null
-      } });
+      await App.api('/api/plantings', {
+        method: 'POST', body: {
+          bed_id: bedId,
+          plant_id: parseInt(plantId, 10),
+          garden_id: this._selectedGarden.id,
+          quantity: parseInt(document.getElementById('p-qty').value, 10) || 1,
+          status: document.getElementById('p-status').value,
+          transplant_date: document.getElementById('p-tdate').value || null,
+          harvest_date: document.getElementById('p-hdate').value || null,
+          notes: document.getElementById('p-notes').value.trim() || null
+        }
+      });
       App.closeModal();
       App.toast('Planting added!', 'success');
       await this.loadBeds();
@@ -643,10 +744,13 @@ var Gardens = {
     } catch (e) { App.toast('Error: ' + e.message, 'error'); }
   },
 
-  logEvent(plantingId) {
-    const pl = this.findPlanting(plantingId);
-    const plantName = pl ? (pl.plant_name || 'Plant') : 'Plant';
-    App.showModal('Log Event - ' + plantName, `
+  showLogEventModal(entityType, entityId, entityName) {
+    let nameToDisplay = entityName || 'Item';
+    if (entityType === 'planting') {
+      const pl = this.findPlanting(entityId);
+      nameToDisplay = pl ? (pl.plant_name || 'Plant') : 'Plant';
+    }
+    App.showModal('Log Event - ' + nameToDisplay, `
       <div style="display:flex;flex-direction:column;gap:0.75rem">
         <div class="form-group"><label class="form-label">Event Type</label>
           <select class="form-control" id="ev-type" onchange="Gardens.toggleLogFields()">
@@ -683,8 +787,8 @@ var Gardens = {
           <label class="form-label">Symptoms</label>
           <div style="display:flex;flex-wrap:wrap;gap:0.4rem;margin-bottom:0.5rem">
             ${['yellowing leaves', 'spots', 'wilting', 'holes', 'stunted', 'mold', 'pests'].map(s =>
-              `<span class="badge badge-neutral" style="cursor:pointer" onclick="Gardens.addSymptom('${s}')">${s}</span>`
-            ).join('')}
+      `<span class="badge badge-neutral" style="cursor:pointer" onclick="Gardens.addSymptom('${s}')">${s}</span>`
+    ).join('')}
           </div>
           <input class="form-control" id="ev-symptoms" placeholder="Selected symptoms...">
         </div>
@@ -698,7 +802,7 @@ var Gardens = {
         <div class="form-group"><label class="form-label">Notes</label>
           <textarea class="form-control" id="ev-notes" rows="2" placeholder="What did you do?"></textarea></div>
       </div>`,
-    [{ label: 'Log Event', primary: true, action: () => Gardens.saveEvent(plantingId) }]);
+      [{ label: 'Log Event', primary: true, action: () => Gardens.saveEvent(entityType, entityId) }]);
   },
 
   toggleLogFields() {
@@ -717,9 +821,11 @@ var Gardens = {
     }
   },
 
-  async saveEvent(plantingId) {
+  async saveEvent(entityType, entityId) {
     const formData = new FormData();
-    formData.append('planting_id', plantingId);
+    if (entityType === 'planting') formData.append('planting_id', entityId);
+    else if (entityType === 'bed') formData.append('bed_id', entityId);
+    else if (entityType === 'garden') formData.append('garden_id', entityId);
     formData.append('event_type', document.getElementById('ev-type').value);
     formData.append('event_date', document.getElementById('ev-date').value);
     formData.append('notes', document.getElementById('ev-notes').value.trim() || '');
@@ -761,7 +867,7 @@ var Gardens = {
         <div class="form-group"><label class="form-label">Notes</label>
           <textarea class="form-control" id="hv-notes" rows="2" placeholder="Quality, observations..."></textarea></div>
       </div>`,
-    [{ label: 'Log Harvest', primary: true, action: () => Gardens.saveHarvest(plantingId) }]);
+      [{ label: 'Log Harvest', primary: true, action: () => Gardens.saveHarvest(plantingId) }]);
   },
 
   async saveHarvest(plantingId) {
@@ -770,15 +876,17 @@ var Gardens = {
     const weight = document.getElementById('hv-weight').value;
     if (!weight) { App.toast('Enter weight', 'error'); return; }
     try {
-      await App.api('/api/harvests', { method: 'POST', body: {
-        planting_id: plantingId,
-        plant_id: pl.plant_id,
-        garden_id: this._selectedGarden ? this._selectedGarden.id : null,
-        quantity: parseFloat(weight),
-        unit: 'g',
-        harvest_date: document.getElementById('hv-date').value,
-        notes: document.getElementById('hv-notes').value.trim() || null
-      } });
+      await App.api('/api/harvests', {
+        method: 'POST', body: {
+          planting_id: plantingId,
+          plant_id: pl.plant_id,
+          garden_id: this._selectedGarden ? this._selectedGarden.id : null,
+          quantity: parseFloat(weight),
+          unit: 'g',
+          harvest_date: document.getElementById('hv-date').value,
+          notes: document.getElementById('hv-notes').value.trim() || null
+        }
+      });
       App.closeModal();
       App.toast('Harvest logged!', 'success');
       await this.loadBeds();

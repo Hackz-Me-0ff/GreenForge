@@ -11,6 +11,7 @@ services:
       - ./public/js:/app/public/js
       - ./public/css:/app/public/css
       - ./server.js:/app/server.js
+      - ./routes:/app/routes
     environment:
       - NODE_ENV=production
       - PORT=3000

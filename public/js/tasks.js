@@ -1,4 +1,5 @@
-var Tasks = {
+"use strict";
+const Tasks = {
   _filter: 'pending',
   _priority: '',
   _tasks: [],

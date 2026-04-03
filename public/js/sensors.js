@@ -1,3 +1,5 @@
+"use strict";
+
 const Sensors = {
   _sensors: [],
   _history: {},
@@ -263,12 +265,12 @@ const Sensors = {
           <pre style="background:var(--surface-2);border-radius:8px;padding:0.75rem;overflow-x:auto;font-size:0.78rem;line-height:1.6">curl -X POST http://YOUR_SERVER_IP:3000/api/sensors/data \\
   -H "Content-Type: application/json" \\
   -d '{
-    "sensor_id":  "esp32-soil-01",
-    "type":       "soil_moisture",
-    "value":      42.5,
-    "unit":       "%",
-    "garden_id":  1,
-    "bed_id":     1
+    "sensor_id":   "esp32-soil-01",
+    "sensor_type": "soil_moisture",
+    "value":       42.5,
+    "unit":        "%",
+    "garden_id":   1,
+    "bed_id":      1
   }'</pre>
         </div>
         <div>

@@ -1,3 +1,5 @@
+"use strict";
+
 const Companions = {
   _plants: [],
   _lastCpMatches: null,

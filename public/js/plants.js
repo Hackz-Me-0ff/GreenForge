@@ -1,4 +1,5 @@
-var Plants = {
+"use strict";
+const Plants = {
   _page: 1,
   _perPage: 24,
   _total: 0,
@@ -293,7 +294,7 @@ var Plants = {
           <textarea class="form-control" id="cp-desc" rows="3" placeholder="Growing tips, notes..."></textarea>
         </div>
       </div>`,
-    [{ label: 'Save Plant', primary: true, action: () => Plants.saveCustomPlant() }]
+      [{ label: 'Save Plant', primary: true, action: () => Plants.saveCustomPlant() }]
     );
   },
 
@@ -301,17 +302,19 @@ var Plants = {
     const name = document.getElementById('cp-name').value.trim();
     if (!name) { App.toast('Plant name is required', 'error'); return; }
     try {
-      await App.api('/api/plants', { method: 'POST', body: {
-        name,
-        variety: document.getElementById('cp-variety').value.trim() || null,
-        category: document.getElementById('cp-category').value,
-        sun_requirement: document.getElementById('cp-sun').value,
-        days_to_maturity_min: parseInt(document.getElementById('cp-dtm-min').value, 10) || null,
-        days_to_maturity_max: parseInt(document.getElementById('cp-dtm-max').value, 10) || null,
-        spacing_in: parseInt(document.getElementById('cp-spacing').value, 10) || null,
-        water_needs: document.getElementById('cp-water').value,
-        description: document.getElementById('cp-desc').value.trim() || null
-      } });
+      await App.api('/api/plants', {
+        method: 'POST', body: {
+          name,
+          variety: document.getElementById('cp-variety').value.trim() || null,
+          category: document.getElementById('cp-category').value,
+          sun_requirement: document.getElementById('cp-sun').value,
+          days_to_maturity_min: parseInt(document.getElementById('cp-dtm-min').value, 10) || null,
+          days_to_maturity_max: parseInt(document.getElementById('cp-dtm-max').value, 10) || null,
+          spacing_in: parseInt(document.getElementById('cp-spacing').value, 10) || null,
+          water_needs: document.getElementById('cp-water').value,
+          description: document.getElementById('cp-desc').value.trim() || null
+        }
+      });
       App.closeModal();
       App.toast('Custom plant saved!', 'success');
       this._search = '';
@@ -390,7 +393,7 @@ var Plants = {
           <textarea class="form-control" id="ep-desc" rows="3">${esc(p.description)}</textarea>
         </div>
       </div>`,
-    [{ label: 'Save Changes', primary: true, action: () => Plants.saveEditPlant(id) }]
+      [{ label: 'Save Changes', primary: true, action: () => Plants.saveEditPlant(id) }]
     );
   },
 
@@ -398,17 +401,19 @@ var Plants = {
     const name = document.getElementById('ep-name').value.trim();
     if (!name) { App.toast('Plant name is required', 'error'); return; }
     try {
-      await App.api('/api/plants/' + id, { method: 'PUT', body: {
-        name,
-        variety: document.getElementById('ep-variety').value.trim() || null,
-        category: document.getElementById('ep-category').value,
-        sun_requirement: document.getElementById('ep-sun').value,
-        days_to_maturity_min: parseInt(document.getElementById('ep-dtm-min').value, 10) || null,
-        days_to_maturity_max: parseInt(document.getElementById('ep-dtm-max').value, 10) || null,
-        spacing_in: parseInt(document.getElementById('ep-spacing').value, 10) || null,
-        water_needs: document.getElementById('ep-water').value,
-        description: document.getElementById('ep-desc').value.trim() || null
-      } });
+      await App.api('/api/plants/' + id, {
+        method: 'PUT', body: {
+          name,
+          variety: document.getElementById('ep-variety').value.trim() || null,
+          category: document.getElementById('ep-category').value,
+          sun_requirement: document.getElementById('ep-sun').value,
+          days_to_maturity_min: parseInt(document.getElementById('ep-dtm-min').value, 10) || null,
+          days_to_maturity_max: parseInt(document.getElementById('ep-dtm-max').value, 10) || null,
+          spacing_in: parseInt(document.getElementById('ep-spacing').value, 10) || null,
+          water_needs: document.getElementById('ep-water').value,
+          description: document.getElementById('ep-desc').value.trim() || null
+        }
+      });
       App.closeModal();
       App.toast('Plant updated!', 'success');
       App.plants = await App.api('/api/plants');

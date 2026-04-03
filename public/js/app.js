@@ -2,12 +2,32 @@
 // GreenForge — Core App Router & Auth
 // ═══════════════════════════════════════════
 
+"use strict";
 const App = {
   token: null,
   user: null,
   currentPage: 'dashboard',
   gardens: [],
   plants: [],
+
+  // Lightweight in-memory cache to prevent redundant API calls
+  _cache: new Map(),
+
+  /**
+   * Cached GET fetch — re-uses response for the duration of the session.
+   * Pass bust=true to force a refresh.
+   */
+  async cachedApi(url, { bust = false } = {}) {
+    if (!bust && this._cache.has(url)) return this._cache.get(url);
+    const data = await this.api(url);
+    this._cache.set(url, data);
+    return data;
+  },
+
+  /** Invalidate a single cache entry (call after any mutation). */
+  bustCache(url) {
+    this._cache.delete(url);
+  },
 
   async api(url, options = {}) {
     const headers = { ...options.headers };
@@ -149,11 +169,11 @@ const App = {
     document.getElementById('app').classList.remove('hidden');
     document.getElementById('sidebar-username').textContent = this.user?.username || 'User';
 
-    // Preload common data
+    // Preload common data (plants are cached for the session)
     try {
-      this.plants = await this.api('/api/plants');
-      this.gardens = await this.api('/api/gardens');
-    } catch(e) { console.error(e); }
+      this.plants = await this.cachedApi('/api/plants');
+      this.gardens = await this.cachedApi('/api/gardens');
+    } catch (e) { console.error('Preload error:', e); }
 
     this.navigate('dashboard');
   },

@@ -1,4 +1,5 @@
-var Dashboard = {
+"use strict";
+const Dashboard = {
   async render(container) {
     const root = container || document.getElementById('page-content');
     root.innerHTML = `
@@ -25,7 +26,13 @@ var Dashboard = {
       const plantList   = plantings.plantings || plantings || [];
       const now = new Date().toISOString().split('T')[0];
       const overdue = taskList.filter(t => t.due_date && t.due_date < now);
-      const totalKg = harvestList.reduce((s,h) => s+(h.weight_grams||0), 0) / 1000;
+
+      // Sum harvests by unit (simplified for dashboard)
+      const lbs = harvestList.filter(h => h.unit === 'lbs').reduce((s, h) => s + (h.quantity || 0), 0);
+      const oz  = harvestList.filter(h => h.unit === 'oz').reduce((s, h) => s + (h.quantity || 0), 0);
+      const g   = harvestList.filter(h => h.unit === 'g' || h.unit === 'grams').reduce((s, h) => s + (h.quantity || 0), 0);
+      const totalDisplay = lbs > 0 ? `${lbs.toFixed(1)} lbs` : g > 0 ? `${g.toFixed(0)}g` : oz > 0 ? `${oz.toFixed(1)} oz` : '0';
+
       const soonHarvest = plantList
         .filter(p => p.expected_harvest_date)
         .sort((a,b) => new Date(a.expected_harvest_date)-new Date(b.expected_harvest_date))
@@ -56,7 +63,7 @@ var Dashboard = {
             <div>
               <h2>${greeting}, ${username} </h2>
               <div id="weather-widget" style="font-size:0.85rem;color:var(--text-secondary);margin-top:0.25rem">
-                ${new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})} - Willis, TX - Zone 8b/9a
+                ${new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})} ${App.user?.zip_code ? ' — ZIP: ' + App.user.zip_code : ''}
               </div>
             </div>
             <div class="btn-group">
@@ -99,7 +106,7 @@ var Dashboard = {
           <div class="stat-card stat-orange">
             <div class="stat-icon">H</div>
             <div class="stat-label">Total Harvest</div>
-            <div class="stat-value">${totalKg < 1 ? (totalKg*1000).toFixed(0)+'g' : totalKg.toFixed(1)+'kg'}</div>
+            <div class="stat-value">${totalDisplay}</div>
             <div class="stat-sub">${harvestList.length} harvest events</div>
           </div>
         </div>
@@ -162,7 +169,7 @@ var Dashboard = {
                       <div style="font-size:0.73rem;color:var(--text-muted)">${new Date(h.harvest_date+'T00:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}</div>
                     </div>
                     <div style="text-align:right;font-weight:700;color:var(--green-400)">
-                      ${h.weight_grams >= 1000 ? (h.weight_grams/1000).toFixed(2)+' kg' : h.weight_grams+' g'}
+                      ${h.quantity} ${h.unit}
                     </div>
                   </div>`).join('')
             }

@@ -2,6 +2,8 @@
 // Plant Care Event Logger
 // ═══════════════════════════════════════════
 
+"use strict";
+
 const Events = {
   async render(container) {
     container.innerHTML = `
@@ -64,11 +66,11 @@ const Events = {
           <div class="event-icon event-${e.event_type}">${App.eventIcon(e.event_type)}</div>
           <div class="flex-1">
             <div>
-              <strong>${e.plant_name}</strong>${e.plant_variety ? ' — ' + e.plant_variety : ''}
+              <strong>${e.plant_name || (e.bed_name ? 'Bed: ' + e.bed_name : (e.garden_name ? 'Garden: ' + e.garden_name : 'General Event'))}</strong>${e.plant_variety ? ' — ' + e.plant_variety : ''}
               <span class="badge badge-neutral" style="margin-left:0.5rem">${e.event_type.replace('_', ' ')}</span>
             </div>
             ${e.notes ? `<div class="text-sm text-secondary mt-1">${e.notes}</div>` : ''}
-            <div class="text-xs text-muted mt-1">${App.formatDate(e.event_date)}${e.bed_name ? ' · ' + e.bed_name : ''}</div>
+            <div class="text-xs text-muted mt-1">${App.formatDate(e.event_date)}${e.bed_name && e.plant_name ? ' · ' + e.bed_name : ''}${e.garden_name && !e.bed_name && !e.plant_name ? ' · ' + e.garden_name : ''}</div>
           </div>
           ${e.photo_path ? `<img src="${e.photo_path}" style="width:48px;height:48px;border-radius:6px;object-fit:cover">` : ''}
           <button class="btn-icon" onclick="Events.deleteEvent(${e.id})" title="Delete">
